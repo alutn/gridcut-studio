@@ -2,9 +2,9 @@
 
 Görselleri üç parçalı Instagram ızgaraları için hazırlayan web aracı.
 
-[![Browser tests](https://github.com/jeepo03/gridcut-studio/actions/workflows/tests.yml/badge.svg)](https://github.com/jeepo03/gridcut-studio/actions/workflows/tests.yml)
+[![Browser tests](https://github.com/alutn/gridcut-studio/actions/workflows/tests.yml/badge.svg)](https://github.com/alutn/gridcut-studio/actions/workflows/tests.yml)
 
-[Canlı demo](https://jeepo03.github.io/gridcut-studio/) · [Tanıtım videosu](./demo/tanitim.mp4) · [English](#english)
+[Canlı demo](https://alutn.github.io/gridcut-studio/) · [Tanıtım videosu](./demo/tanitim.mp4) · [English](#english)
 
 ![GridCut Studio arayüzü](./screenshots/preview.png)
 
