@@ -1,0 +1,1312 @@
+<!DOCTYPE html>
+<html lang="tr" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>GridCut Studio — 3'lü Grid Stüdyosu</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"SF Pro Text"', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            apple: {
+              bg: '#F5F5F7',
+              card: '#FFFFFF',
+              border: '#E5E5EA',
+              text: '#1D1D1F',
+              muted: '#5C5C61',
+              accent: '#0071E3',
+              darkBg: '#000000',
+              darkCard: '#1C1C1E',
+              darkBorder: '#2C2C2E',
+              darkText: '#F5F5F7',
+              darkMuted: '#A8A8AD',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      transition: background-color 0.35s cubic-bezier(0.22, 1, 0.36, 1), color 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .glass {
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+    }
+
+    .apple-card {
+      transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .apple-btn {
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, opacity 0.2s ease, box-shadow 0.2s ease;
+    }
+    .apple-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* Custom Apple-style range slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      background: #D2D2D7;
+      outline: none;
+      transition: background 0.2s ease;
+    }
+    .dark input[type="range"] {
+      background: #3A3A3C;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      border: 0.5px solid rgba(0, 0, 0, 0.12);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.08);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      border: 0.5px solid rgba(0, 0, 0, 0.12);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+      cursor: pointer;
+    }
+
+    .dropzone-active {
+      border-color: #0071E3 !important;
+      background-color: rgba(0, 113, 227, 0.05) !important;
+      transform: scale(1.008);
+    }
+
+    #editorCanvas {
+      touch-action: none;
+      cursor: grab;
+    }
+    #editorCanvas:active {
+      cursor: grabbing;
+    }
+
+    /* Toast transition */
+    #toast {
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+    }
+    .toast-hidden {
+      opacity: 0;
+      transform: translate(-50%, 16px) scale(0.96);
+      pointer-events: none;
+    }
+    .toast-visible {
+      opacity: 1;
+      transform: translate(-50%, 0) scale(1);
+    }
+
+    /* Modal transition */
+    .modal-backdrop {
+      transition: opacity 0.25s ease;
+    }
+    :focus-visible { outline: 2px solid #0A84FF !important; outline-offset: 2px; }
+    /* #0071E3 küçük yazıda açık ve koyu zeminde AA kontrastın altında kalıyor. */
+    .text-\[\#0071E3\] { color: #005BB8 !important; }
+    .dark .text-\[\#0071E3\] { color: #5AAEFF !important; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+    }
+  </style>
+</head>
+<body class="bg-apple-bg text-apple-text dark:bg-apple-darkBg dark:text-apple-darkText font-sans min-h-screen flex flex-col">
+
+  <!-- Üst Navigasyon Çubuğu -->
+  <header class="sticky top-0 z-40 glass bg-white/80 dark:bg-black/75 border-b border-apple-border dark:border-apple-darkBorder">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <!-- Uygulama Kimliği -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#0071E3] to-[#47A3FF] flex items-center justify-center shadow-sm shrink-0">
+          <!-- 3'lü Grid Simgesi -->
+          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2.5" y="6" width="19" height="12" rx="2.5"></rect>
+            <line x1="8.83" y1="6" x2="8.83" y2="18"></line>
+            <line x1="15.16" y1="6" x2="15.16" y2="18"></line>
+          </svg>
+        </div>
+        <div class="truncate">
+          <h1 class="text-[15px] sm:text-base font-semibold tracking-tight leading-tight">GridCut Studio</h1>
+          <p class="text-[11px] sm:text-xs text-apple-muted dark:text-apple-darkMuted leading-tight truncate">3'lü Grid Stüdyosu • Panoramik Bölücü</p>
+        </div>
+      </div>
+
+      <!-- Sağ Kontroller -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button id="btnOpenPreviewTop" class="hidden apple-btn px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium border border-apple-border dark:border-apple-darkBorder bg-white/90 dark:bg-apple-darkCard hover:bg-gray-50 dark:hover:bg-[#2C2C2E] flex items-center gap-1.5">
+          <svg class="w-4 h-4 text-apple-muted dark:text-apple-darkMuted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="5" y="2" width="14" height="20" rx="3"></rect>
+            <line x1="12" y1="18" x2="12.01" y2="18"></line>
+          </svg>
+          <span>Profil Önizleme</span>
+        </button>
+
+        <button id="btnNewImageTop" class="hidden apple-btn px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium text-apple-muted dark:text-apple-darkMuted hover:text-apple-text dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10">
+          Yeni Görsel
+        </button>
+
+        <!-- Tema Değiştirici -->
+        <button id="themeToggle" aria-label="Temayı değiştir" class="apple-btn w-9 h-9 rounded-full border border-apple-border dark:border-apple-darkBorder bg-white dark:bg-apple-darkCard flex items-center justify-center hover:bg-gray-50 dark:hover:bg-[#2C2C2E]">
+          <!-- Güneş -->
+          <svg id="iconSun" class="w-4 h-4 hidden dark:block text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <!-- Ay -->
+          <svg id="iconMoon" class="w-4 h-4 block dark:hidden text-apple-text" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Ana İçerik -->
+  <main class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
+
+    <!-- 1. GÖRSEL YÜKLEME EKRANI (Dropzone) -->
+    <section id="uploadSection" class="max-w-3xl mx-auto py-6 sm:py-14">
+      <div class="text-center mb-8 sm:mb-10">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-black/5 dark:bg-white/10 text-apple-muted dark:text-apple-darkMuted mb-4">
+          <svg class="w-3.5 h-3.5 text-emerald-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+          </svg>
+          %100 Gizlilik • Tamamen Tarayıcınızda Çalışır
+        </span>
+        <h2 class="text-3xl sm:text-5xl font-bold tracking-tight mb-3">
+          Tek bir görsel.<br class="hidden sm:inline" /> Kusursuz 3'lü Instagram akışı.
+        </h2>
+        <p class="text-sm sm:text-base text-apple-muted dark:text-apple-darkMuted max-w-xl mx-auto leading-relaxed">
+          Panoramik afişinizi veya fotoğrafınızı saniyeler içinde 3240 px genişliğinde, kayıpsız 3 ayrı gönderiye bölün ve doğru yükleme sırasıyla dışa aktarın.
+        </p>
+      </div>
+
+      <!-- Sürükle Bırak Alanı -->
+      <div id="dropzone" class="apple-card group relative rounded-3xl border-2 border-dashed border-apple-border dark:border-apple-darkBorder bg-apple-card dark:bg-apple-darkCard p-10 sm:p-16 text-center cursor-pointer hover:border-[#0071E3]/60 transition-all shadow-sm">
+        <input id="fileInput" type="file" accept="image/png, image/jpeg, image/webp" class="hidden" aria-label="Görsel dosyası" />
+        <div class="w-16 h-16 mx-auto mb-5 rounded-2xl bg-[#F5F5F7] dark:bg-[#2C2C2E] flex items-center justify-center group-hover:scale-105 transition-transform">
+          <svg class="w-8 h-8 text-[#0071E3]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+            <circle cx="8.5" cy="8.5" r="1.5"></circle>
+            <path d="M21 15l-5-5L5 21"></path>
+          </svg>
+        </div>
+        <h3 class="text-lg font-semibold mb-1.5">Görselinizi buraya sürükleyin</h3>
+        <p class="text-sm text-apple-muted dark:text-apple-darkMuted mb-6">
+          veya bilgisayarınızdan / telefonunuzdan seçin (PNG, JPG, WEBP)
+        </p>
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+          <button id="btnSelectFile" type="button" class="apple-btn w-full sm:w-auto px-6 py-2.5 rounded-full bg-[#0071E3] hover:bg-[#0077ED] text-white text-sm font-medium shadow-sm">
+            Görsel Seç
+          </button>
+          <button id="btnSampleImage" type="button" class="apple-btn w-full sm:w-auto px-6 py-2.5 rounded-full border border-apple-border dark:border-apple-darkBorder bg-white dark:bg-[#2C2C2E] hover:bg-gray-50 dark:hover:bg-[#3A3A3C] text-sm font-medium">
+            Örnek Görselle Dene
+          </button>
+        </div>
+      </div>
+
+      <p class="text-center text-xs text-apple-muted dark:text-apple-darkMuted mt-6">
+        Görselleriniz tarayıcınızda işlenir, sunucuya yüklenmez.
+      </p>
+    </section>
+
+    <!-- 2. EDİTÖR & DIŞA AKTARMA ALANI -->
+    <section id="editorSection" class="hidden space-y-6 sm:space-y-8">
+
+      <!-- Üst Bilgi & Hızlı Oran Seçici -->
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-semibold tracking-tight">Tuval Editörü</h2>
+          <p class="text-xs sm:text-sm text-apple-muted dark:text-apple-darkMuted">
+            Görseli sürükleyerek konumlandırın, tekerlek veya kaydırıcı ile yakınlaştırın.
+          </p>
+        </div>
+
+        <!-- En-Boy Oranı Segmented Control -->
+        <div class="inline-flex p-1 rounded-2xl bg-black/5 dark:bg-white/10 border border-apple-border/60 dark:border-apple-darkBorder self-start lg:self-auto">
+          <button data-ratio="1:1" class="ratio-btn apple-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all bg-white dark:bg-[#2C2C2E] shadow-sm text-apple-text dark:text-white">
+            1:1 Kare
+          </button>
+          <button data-ratio="4:5" class="ratio-btn apple-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all text-apple-muted dark:text-apple-darkMuted">
+            4:5 Dikey
+          </button>
+          <button data-ratio="3:4" class="ratio-btn apple-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all text-apple-muted dark:text-apple-darkMuted">
+            3:4 Yeni Grid
+          </button>
+        </div>
+      </div>
+
+      <!-- Editör Ana Yerleşim -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Sol: Etkileşimli Tuval -->
+        <div class="lg:col-span-8 space-y-4">
+          <div class="apple-card rounded-3xl border border-apple-border dark:border-apple-darkBorder bg-apple-card dark:bg-apple-darkCard p-3 sm:p-5 shadow-sm">
+            <div class="relative w-full overflow-hidden rounded-2xl bg-[#EAEAEF] dark:bg-[#111113] flex items-center justify-center">
+              <canvas id="editorCanvas" class="w-full h-auto block"></canvas>
+
+              <!-- Üst Çizgi & Güvenli Alan Bilgisi -->
+              <div id="badgeInfo" class="pointer-events-none absolute top-3 left-3 px-2.5 py-1 rounded-full glass bg-black/55 text-white text-[11px] font-medium">
+                <span id="resolutionBadge">3240 × 1080 px</span>
+              </div>
+            </div>
+
+            <!-- Tuval Alt Hızlı Araç Çubuğu -->
+            <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex flex-wrap items-center gap-2">
+                <button id="toggleGuides" class="apple-btn px-3 py-1.5 rounded-full text-xs font-medium bg-[#0071E3]/10 text-[#0071E3] border border-[#0071E3]/20">
+                  Bölme Çizgileri: Açık
+                </button>
+                <button id="toggleOriginal" aria-pressed="false" title="C" class="apple-btn px-3 py-1.5 rounded-full text-xs font-medium bg-black/5 dark:bg-white/10 text-apple-muted dark:text-apple-darkMuted border border-transparent">
+                  Gösterilen: Sonra
+                </button>
+                <button id="toggleSafeZone" class="apple-btn px-3 py-1.5 rounded-full text-xs font-medium bg-black/5 dark:bg-white/10 text-apple-muted dark:text-apple-darkMuted border border-transparent">
+                  Güvenli Alan: Kapalı
+                </button>
+              </div>
+              <div class="flex items-center gap-2">
+                <button id="btnFitCover" class="apple-btn px-3 py-1.5 rounded-full text-xs font-medium border border-apple-border dark:border-apple-darkBorder hover:bg-gray-50 dark:hover:bg-[#2C2C2E]">
+                  Sığdır (Cover)
+                </button>
+                <button id="btnResetTransform" class="apple-btn px-3 py-1.5 rounded-full text-xs font-medium border border-apple-border dark:border-apple-darkBorder hover:bg-gray-50 dark:hover:bg-[#2C2C2E]">
+                  Ortala (Sıfırla)
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Paylaşım Sırası Hatırlatma Şeridi -->
+          <div class="rounded-2xl border border-[#0071E3]/20 bg-[#0071E3]/[0.06] dark:bg-[#0071E3]/15 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <div class="w-7 h-7 rounded-full bg-[#0071E3] text-white flex items-center justify-center shrink-0 text-xs font-bold">!</div>
+              <p class="text-xs sm:text-sm font-medium">
+                <span class="font-semibold">Paylaşım Sırası Rehberi:</span>
+                Instagram ızgarasında kusursuz görünmesi için tersten yükleyin.
+              </p>
+            </div>
+            <div class="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0071E3] dark:text-[#64B5FF] shrink-0">
+              <span>1. Sağ</span>
+              <span>→</span>
+              <span>2. Orta</span>
+              <span>→</span>
+              <span>3. Sol</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sağ: Kontrol Paneli -->
+        <aside class="lg:col-span-4 space-y-4">
+          <div class="apple-card rounded-3xl border border-apple-border dark:border-apple-darkBorder bg-apple-card dark:bg-apple-darkCard p-5 sm:p-6 shadow-sm space-y-6">
+
+            <!-- Yakınlaştırma -->
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between">
+                <label for="zoomSlider" class="text-sm font-medium">Yakınlaştırma</label>
+                <span id="zoomValue" class="text-xs font-medium text-apple-muted dark:text-apple-darkMuted tabular-nums">100%</span>
+              </div>
+              <input id="zoomSlider" type="range" min="1" max="3" step="0.01" value="1" />
+            </div>
+
+            <div class="h-px bg-apple-border dark:bg-apple-darkBorder"></div>
+
+            <!-- Renk & Işık İnce Ayarları -->
+            <div class="space-y-4">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-semibold">İnce Ayarlar</h3>
+                <button id="btnResetFilters" class="text-xs font-medium text-[#0071E3] hover:underline">Sıfırla</button>
+              </div>
+
+              <div class="space-y-2">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="text-apple-muted dark:text-apple-darkMuted">Parlaklık</span>
+                  <span id="brightnessVal" class="tabular-nums font-medium">100%</span>
+                </div>
+                <input id="brightnessSlider" aria-label="Parlaklık" type="range" min="50" max="150" step="1" value="100" />
+              </div>
+
+              <div class="space-y-2">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="text-apple-muted dark:text-apple-darkMuted">Kontrast</span>
+                  <span id="contrastVal" class="tabular-nums font-medium">100%</span>
+                </div>
+                <input id="contrastSlider" aria-label="Kontrast" type="range" min="50" max="150" step="1" value="100" />
+              </div>
+
+              <div class="space-y-2">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="text-apple-muted dark:text-apple-darkMuted">Doygunluk</span>
+                  <span id="saturationVal" class="tabular-nums font-medium">100%</span>
+                </div>
+                <input id="saturationSlider" aria-label="Doygunluk" type="range" min="0" max="200" step="1" value="100" />
+              </div>
+            </div>
+
+            <div class="h-px bg-apple-border dark:bg-apple-darkBorder"></div>
+
+            <!-- Çıktı Formatı -->
+            <div class="space-y-2.5">
+              <label for="formatSelect" class="text-sm font-medium block">Çıktı Formatı ve Kalite</label>
+              <select id="formatSelect" class="w-full rounded-xl border border-apple-border dark:border-apple-darkBorder bg-[#F5F5F7] dark:bg-[#2C2C2E] px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[#0071E3]/40">
+                <option value="png">PNG (Kayıpsız Maksimum Kalite)</option>
+                <option value="jpg">JPG (Daha Küçük Dosya)</option>
+              </select>
+              <div class="flex justify-between text-xs">
+                <label for="qualitySlider" class="text-apple-muted dark:text-apple-darkMuted">JPG kalitesi</label>
+                <span id="qualityVal" class="tabular-nums font-medium">Kayıpsız</span>
+              </div>
+              <input id="qualitySlider" type="range" min="50" max="100" step="1" value="95" disabled />
+              <p id="sizeEstimate" class="text-xs tabular-nums text-apple-muted dark:text-apple-darkMuted">Boyut hesaplanıyor...</p>
+            </div>
+
+            <!-- Ana Aksiyon Butonları -->
+            <div class="space-y-2.5 pt-1">
+              <button id="btnDownloadAll" title="Ctrl + S" class="apple-btn w-full py-3 rounded-2xl bg-[#0071E3] hover:bg-[#0077ED] text-white text-sm font-semibold shadow-sm flex items-center justify-center gap-2">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="7 10 12 15 17 10"></polyline>
+                  <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                <span id="downloadAllLabel">Tümünü İndir (3 Parça)</span>
+              </button>
+              <div class="h-1.5 rounded-full bg-black/5 dark:bg-white/10 overflow-hidden"><div id="exportBar" class="h-full bg-[#0071E3]" style="width:0%"></div></div>
+              <p id="exportStatus" role="status" class="text-xs text-apple-muted dark:text-apple-darkMuted break-words" style="min-height:1rem"></p>
+              <button id="btnOpenPreviewSide" class="apple-btn w-full py-2.5 rounded-2xl border border-apple-border dark:border-apple-darkBorder bg-white dark:bg-[#2C2C2E] hover:bg-gray-50 dark:hover:bg-[#3A3A3C] text-sm font-medium">
+                iPhone Profil Önizlemesini Aç
+              </button>
+            </div>
+
+            <p class="text-[11px] text-center text-apple-muted dark:text-apple-darkMuted">
+              Görselleriniz tarayıcınızda işlenir, sunucuya yüklenmez.
+            </p>
+            <p class="text-[11px] text-center text-apple-muted dark:text-apple-darkMuted">
+              Ctrl+O aç • Ctrl+S indir • Ok tuşları kaydır • + / − yakınlaştır • 0 sıfırla • G çizgiler • C önce / sonra
+            </p>
+          </div>
+        </aside>
+      </div>
+
+      <!-- 3. AKILLI DIŞA AKTARMA KARTLARI (Yükleme Sırasına Göre) -->
+      <div class="space-y-4 pt-2">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div>
+            <h3 class="text-lg sm:text-xl font-semibold tracking-tight">Bölünmüş Parçalar ve Yükleme Sırası</h3>
+            <p class="text-xs sm:text-sm text-apple-muted dark:text-apple-darkMuted">
+              Aşağıdaki kartlar Instagram'a yüklemeniz gereken <strong>kesin sırayla</strong> dizilmiştir.
+            </p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <!-- 1. Yüklenecek: Sağ Parça (Tile 3) -->
+          <div class="apple-card rounded-3xl border border-apple-border dark:border-apple-darkBorder bg-apple-card dark:bg-apple-darkCard p-4 shadow-sm flex flex-col">
+            <div class="flex items-center justify-between mb-3">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#0071E3] text-white">
+                1. Yüklenecek
+              </span>
+              <span class="text-xs font-medium text-apple-muted dark:text-apple-darkMuted">Sağ Parça (3/3)</span>
+            </div>
+            <div class="rounded-2xl overflow-hidden bg-[#EAEAEF] dark:bg-[#111113] mb-4 flex items-center justify-center">
+              <canvas id="previewTile2" class="w-full h-auto block"></canvas>
+            </div>
+            <button data-tile="2" class="download-tile-btn apple-btn mt-auto w-full py-2.5 rounded-xl bg-black/5 dark:bg-white/10 hover:bg-[#0071E3] hover:text-white text-sm font-medium transition-colors">
+              01_SAG_ilk_yukle İndir
+            </button>
+          </div>
+
+          <!-- 2. Yüklenecek: Orta Parça (Tile 2) -->
+          <div class="apple-card rounded-3xl border border-apple-border dark:border-apple-darkBorder bg-apple-card dark:bg-apple-darkCard p-4 shadow-sm flex flex-col">
+            <div class="flex items-center justify-between mb-3">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-black/10 dark:bg-white/15 text-apple-text dark:text-white">
+                2. Yüklenecek
+              </span>
+              <span class="text-xs font-medium text-apple-muted dark:text-apple-darkMuted">Orta Parça (2/3)</span>
+            </div>
+            <div class="rounded-2xl overflow-hidden bg-[#EAEAEF] dark:bg-[#111113] mb-4 flex items-center justify-center">
+              <canvas id="previewTile1" class="w-full h-auto block"></canvas>
+            </div>
+            <button data-tile="1" class="download-tile-btn apple-btn mt-auto w-full py-2.5 rounded-xl bg-black/5 dark:bg-white/10 hover:bg-[#0071E3] hover:text-white text-sm font-medium transition-colors">
+              02_ORTA_ikinci_yukle İndir
+            </button>
+          </div>
+
+          <!-- 3. Yüklenecek: Sol Parça (Tile 1) -->
+          <div class="apple-card rounded-3xl border border-apple-border dark:border-apple-darkBorder bg-apple-card dark:bg-apple-darkCard p-4 shadow-sm flex flex-col">
+            <div class="flex items-center justify-between mb-3">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-black/10 dark:bg-white/15 text-apple-text dark:text-white">
+                3. Yüklenecek
+              </span>
+              <span class="text-xs font-medium text-apple-muted dark:text-apple-darkMuted">Sol Parça (1/3)</span>
+            </div>
+            <div class="rounded-2xl overflow-hidden bg-[#EAEAEF] dark:bg-[#111113] mb-4 flex items-center justify-center">
+              <canvas id="previewTile0" class="w-full h-auto block"></canvas>
+            </div>
+            <button data-tile="0" class="download-tile-btn apple-btn mt-auto w-full py-2.5 rounded-xl bg-black/5 dark:bg-white/10 hover:bg-[#0071E3] hover:text-white text-sm font-medium transition-colors">
+              03_SOL_son_yukle İndir
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Alt Bilgi -->
+  <footer class="border-t border-apple-border dark:border-apple-darkBorder py-6 text-center text-xs text-apple-muted dark:text-apple-darkMuted">
+    GridCut Studio • 3'lü Instagram Grid Oluşturucu — Görselleriniz cihazınızdan dışarı çıkmaz.
+  </footer>
+
+  <!-- iPhone INSTAGRAM PROFİL ÖNİZLEME MODALI -->
+  <div id="previewModal" role="dialog" aria-modal="true" aria-label="Profil önizlemesi" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 glass modal-backdrop">
+    <div class="relative w-full max-w-[390px] bg-white dark:bg-[#000000] text-black dark:text-white rounded-[44px] border-[6px] border-[#1D1D1F] dark:border-[#2C2C2E] shadow-2xl overflow-hidden">
+      <!-- Dynamic Island -->
+      <div class="pt-3 pb-2 flex justify-center relative">
+        <div class="w-28 h-7 bg-black dark:bg-[#1C1C1E] rounded-full"></div>
+        <button id="btnCloseModal" aria-label="Kapat" class="apple-btn absolute right-4 top-3 w-8 h-8 rounded-full bg-black/10 dark:bg-white/15 flex items-center justify-center hover:bg-black/20">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Instagram Üst Başlık -->
+      <div class="px-4 py-2 flex items-center justify-between border-b border-gray-100 dark:border-zinc-900">
+        <span class="text-sm font-bold tracking-tight">gridcut.studio</span>
+        <label class="flex items-center gap-1.5 text-[11px] font-medium text-gray-500 dark:text-zinc-400 cursor-pointer">
+          <input id="togglePinIcons" type="checkbox" checked class="accent-[#0071E3] rounded" />
+          Pin simgesi
+        </label>
+      </div>
+
+      <!-- Profil Bilgisi -->
+      <div class="px-4 py-3 flex items-center gap-5">
+        <div class="w-16 h-16 rounded-full bg-gradient-to-tr from-yellow-400 via-pink-500 to-purple-600 p-[2px] shrink-0">
+          <div class="w-full h-full rounded-full bg-white dark:bg-black flex items-center justify-center text-xs font-bold">GC</div>
+        </div>
+        <div class="flex-1 flex justify-around text-center">
+          <div><div class="text-sm font-bold">148</div><div class="text-[11px] text-gray-500 dark:text-zinc-400">gönderi</div></div>
+          <div><div class="text-sm font-bold">24,8B</div><div class="text-[11px] text-gray-500 dark:text-zinc-400">takipçi</div></div>
+          <div><div class="text-sm font-bold">312</div><div class="text-[11px] text-gray-500 dark:text-zinc-400">takip</div></div>
+        </div>
+      </div>
+      <div class="px-4 pb-3">
+        <p class="text-xs font-semibold">GridCut Studio</p>
+        <p class="text-[11px] text-gray-500 dark:text-zinc-400 leading-snug">3'lü panoramik Instagram ızgara önizlemesi ✨</p>
+      </div>
+
+      <!-- Grid Sekmesi -->
+      <div class="border-t border-gray-200 dark:border-zinc-800 py-2 flex justify-center">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="3" width="18" height="18" rx="1"></rect>
+          <line x1="9" y1="3" x2="9" y2="21"></line>
+          <line x1="15" y1="3" x2="15" y2="21"></line>
+          <line x1="3" y1="9" x2="21" y2="9"></line>
+          <line x1="3" y1="15" x2="21" y2="15"></line>
+        </svg>
+      </div>
+
+      <!-- 3'lü Bölünmüş Banner + Alt Placeholder Gönderiler -->
+      <div class="grid grid-cols-3 gap-[1.5px] bg-white dark:bg-black pb-6 max-h-[340px] overflow-hidden">
+        <div class="relative bg-gray-100 dark:bg-zinc-900">
+          <canvas id="modalTile0" class="w-full h-auto block"></canvas>
+          <span class="pin-badge absolute top-1.5 right-1.5 text-white drop-shadow">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2z"/></svg>
+          </span>
+        </div>
+        <div class="relative bg-gray-100 dark:bg-zinc-900">
+          <canvas id="modalTile1" class="w-full h-auto block"></canvas>
+          <span class="pin-badge absolute top-1.5 right-1.5 text-white drop-shadow">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2z"/></svg>
+          </span>
+        </div>
+        <div class="relative bg-gray-100 dark:bg-zinc-900">
+          <canvas id="modalTile2" class="w-full h-auto block"></canvas>
+          <span class="pin-badge absolute top-1.5 right-1.5 text-white drop-shadow">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2z"/></svg>
+          </span>
+        </div>
+
+        <!-- Örnek Eski Gönderiler -->
+        <div class="aspect-square bg-gradient-to-br from-slate-200 to-slate-300 dark:from-zinc-800 dark:to-zinc-900"></div>
+        <div class="aspect-square bg-gradient-to-br from-zinc-200 to-stone-300 dark:from-zinc-900 dark:to-neutral-800"></div>
+        <div class="aspect-square bg-gradient-to-br from-neutral-200 to-gray-300 dark:from-neutral-800 dark:to-zinc-900"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Bildirimi -->
+  <div id="toast" class="toast-hidden fixed bottom-6 left-1/2 z-50 px-5 py-2.5 rounded-full glass bg-[#1D1D1F]/90 dark:bg-white/95 text-white dark:text-black text-xs sm:text-sm font-medium shadow-lg whitespace-nowrap">
+    Bildirim
+  </div>
+
+  <script>
+    // =========================================================================
+    // DURUM YÖNETİMİ (State)
+    // =========================================================================
+    const RATIOS = {
+      '1:1': { tileW: 1080, tileH: 1080, label: '3240 × 1080 px' },
+      '4:5': { tileW: 1080, tileH: 1350, label: '3240 × 1350 px' },
+      '3:4': { tileW: 1080, tileH: 1440, label: '3240 × 1440 px' }
+    };
+
+    const state = {
+      img: null,
+      ratio: '1:1',
+      zoom: 1,
+      offsetX: 0,
+      offsetY: 0,
+      isDragging: false,
+      dragStartX: 0,
+      dragStartY: 0,
+      showGuides: true,
+      showSafeZone: false,
+      brightness: 100,
+      contrast: 100,
+      saturation: 100,
+      format: 'png',
+      baseScale: 1
+    };
+
+    // DOM Referansları
+    const uploadSection = document.getElementById('uploadSection');
+    const editorSection = document.getElementById('editorSection');
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('fileInput');
+    const btnSelectFile = document.getElementById('btnSelectFile');
+    const btnSampleImage = document.getElementById('btnSampleImage');
+    const btnOpenPreviewTop = document.getElementById('btnOpenPreviewTop');
+    const btnOpenPreviewSide = document.getElementById('btnOpenPreviewSide');
+    const btnNewImageTop = document.getElementById('btnNewImageTop');
+    const themeToggle = document.getElementById('themeToggle');
+
+    const editorCanvas = document.getElementById('editorCanvas');
+    const ctx = editorCanvas.getContext('2d');
+    const resolutionBadge = document.getElementById('resolutionBadge');
+
+    const zoomSlider = document.getElementById('zoomSlider');
+    const zoomValue = document.getElementById('zoomValue');
+    const brightnessSlider = document.getElementById('brightnessSlider');
+    const contrastSlider = document.getElementById('contrastSlider');
+    const saturationSlider = document.getElementById('saturationSlider');
+    const brightnessVal = document.getElementById('brightnessVal');
+    const contrastVal = document.getElementById('contrastVal');
+    const saturationVal = document.getElementById('saturationVal');
+    const btnResetFilters = document.getElementById('btnResetFilters');
+    const formatSelect = document.getElementById('formatSelect');
+
+    const toggleGuides = document.getElementById('toggleGuides');
+    const toggleSafeZone = document.getElementById('toggleSafeZone');
+    const btnFitCover = document.getElementById('btnFitCover');
+    const btnResetTransform = document.getElementById('btnResetTransform');
+    const btnDownloadAll = document.getElementById('btnDownloadAll');
+
+    const previewModal = document.getElementById('previewModal');
+    const btnCloseModal = document.getElementById('btnCloseModal');
+    const togglePinIcons = document.getElementById('togglePinIcons');
+    const toastEl = document.getElementById('toast');
+
+    let toastTimer = null;
+
+    const MAX_FILE_BYTES = 100 * 1024 * 1024;
+    const MAX_PIXELS = 100e6;
+    const qualitySlider = document.getElementById('qualitySlider');
+    const qualityVal = document.getElementById('qualityVal');
+    const sizeEstimate = document.getElementById('sizeEstimate');
+    const exportBar = document.getElementById('exportBar');
+    const exportStatus = document.getElementById('exportStatus');
+    const downloadAllLabel = document.getElementById('downloadAllLabel');
+    const offscreen = document.createElement('canvas');
+    let renderQueued = false;
+    let estimateTimer = null;
+    let estimateRun = 0;
+    let exporting = false;
+    let cancelExport = false;
+
+    function releaseCanvas(c) {
+      c.width = 0;
+      c.height = 0;
+    }
+
+    function formatBytes(n) {
+      return n < 1048576 ? `${(n / 1024).toFixed(0)} KB` : `${(n / 1048576).toFixed(2)} MB`;
+    }
+
+    // =========================================================================
+    // YARDIMCI FONKSİYONLAR
+    // =========================================================================
+    function showToast(message) {
+      toastEl.textContent = message;
+      toastEl.classList.remove('toast-hidden');
+      toastEl.classList.add('toast-visible');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.classList.remove('toast-visible');
+        toastEl.classList.add('toast-hidden');
+      }, 2800);
+    }
+
+    function getCanvasDims() {
+      const cfg = RATIOS[state.ratio];
+      return {
+        totalW: cfg.tileW * 3,
+        totalH: cfg.tileH,
+        tileW: cfg.tileW,
+        tileH: cfg.tileH,
+        label: cfg.label
+      };
+    }
+
+    // Görseli 3240px tuvale cover edecek temel ölçeği hesapla
+    function computeBaseScale() {
+      if (!state.img) return 1;
+      const { totalW, totalH } = getCanvasDims();
+      const scaleX = totalW / state.img.width;
+      const scaleY = totalH / state.img.height;
+      return Math.max(scaleX, scaleY);
+    }
+
+    function resetTransform() {
+      state.zoom = 1;
+      state.offsetX = 0;
+      state.offsetY = 0;
+      zoomSlider.value = 1;
+      zoomValue.textContent = '100%';
+      renderAll();
+    }
+
+    function clampOffsets() {
+      if (!state.img) return;
+      const { totalW, totalH } = getCanvasDims();
+      const scale = state.baseScale * state.zoom;
+      const drawW = state.img.width * scale;
+      const drawH = state.img.height * scale;
+      const maxX = Math.max(0, (drawW - totalW) / 2);
+      const maxY = Math.max(0, (drawH - totalH) / 2);
+      state.offsetX = Math.max(-maxX, Math.min(maxX, state.offsetX));
+      state.offsetY = Math.max(-maxY, Math.min(maxY, state.offsetY));
+    }
+
+    // =========================================================================
+    // ÇİZİM VE ÖNİZLEME MOTORU
+    // =========================================================================
+    function drawImageToContext(targetCtx, totalW, totalH) {
+      targetCtx.save();
+      targetCtx.clearRect(0, 0, totalW, totalH);
+      targetCtx.fillStyle = '#0B0B0D';
+      targetCtx.fillRect(0, 0, totalW, totalH);
+
+      if (!state.img) {
+        targetCtx.restore();
+        return;
+      }
+
+      targetCtx.filter = `brightness(${state.brightness}%) contrast(${state.contrast}%) saturate(${state.saturation}%)`;
+      const scale = state.baseScale * state.zoom;
+      const drawW = state.img.width * scale;
+      const drawH = state.img.height * scale;
+      const x = (totalW - drawW) / 2 + state.offsetX;
+      const y = (totalH - drawH) / 2 + state.offsetY;
+
+      targetCtx.drawImage(state.img, x, y, drawW, drawH);
+      targetCtx.restore();
+    }
+
+    let showOriginal = false;
+    const toggleOriginal = document.getElementById('toggleOriginal');
+
+    function setShowOriginal(on) {
+      showOriginal = on;
+      toggleOriginal.setAttribute('aria-pressed', String(on));
+      toggleOriginal.textContent = `Gösterilen: ${on ? 'Önce' : 'Sonra'}`;
+      renderAll();
+    }
+    toggleOriginal.addEventListener('click', () => setShowOriginal(!showOriginal));
+
+    // Yüklenen görselin kırpılmamış, renk ayarı uygulanmamış hali.
+    function drawOriginal(target, totalW, totalH) {
+      const k = Math.min(totalW / state.img.width, totalH / state.img.height);
+      const w = state.img.width * k;
+      const h = state.img.height * k;
+      target.fillStyle = '#0B0B0D';
+      target.fillRect(0, 0, totalW, totalH);
+      target.drawImage(state.img, (totalW - w) / 2, (totalH - h) / 2, w, h);
+    }
+
+    function renderAll() {
+      if (renderQueued) return;
+      renderQueued = true;
+      requestAnimationFrame(() => {
+        renderQueued = false;
+        renderNow();
+      });
+    }
+
+    function renderNow() {
+      if (!state.img) return;
+      scheduleEstimate();
+      const { totalW, totalH, tileW, tileH, label } = getCanvasDims();
+      resolutionBadge.textContent = label;
+      state.baseScale = computeBaseScale();
+      clampOffsets();
+
+      // Ana editör tuvali (performans için yarı çözünürlükte pürüzsüz çizim)
+      const editorScale = 0.5;
+      editorCanvas.width = totalW * editorScale;
+      editorCanvas.height = totalH * editorScale;
+
+      ctx.save();
+      ctx.scale(editorScale, editorScale);
+      if (showOriginal) {
+        drawOriginal(ctx, totalW, totalH);
+        ctx.restore();
+        return;
+      }
+      drawImageToContext(ctx, totalW, totalH);
+
+      // Bölme Çizgileri
+      if (state.showGuides) {
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.lineWidth = 4;
+        ctx.setLineDash([18, 14]);
+        [tileW, tileW * 2].forEach(lx => {
+          ctx.beginPath();
+          ctx.moveTo(lx, 0);
+          ctx.lineTo(lx, totalH);
+          ctx.stroke();
+        });
+        ctx.setLineDash([]);
+      }
+
+      // Güvenli Alan / Instagram Rozet Önizlemesi
+      if (state.showSafeZone) {
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+        [0, tileW, tileW * 2].forEach(tx => {
+          // Sağ üst pin / reels ikonu alanı
+          ctx.beginPath();
+          ctx.roundRect(tx + tileW - 140, 36, 104, 104, 24);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+          ctx.lineWidth = 3;
+          ctx.stroke();
+        });
+      }
+      ctx.restore();
+
+      // 3 Parça Önizleme ve Modal Canvaslarını Güncelle
+      offscreen.width = totalW;
+      offscreen.height = totalH;
+      const offCtx = offscreen.getContext('2d');
+      drawImageToContext(offCtx, totalW, totalH);
+
+      for (let i = 0; i < 3; i++) {
+        const pCanvas = document.getElementById(`previewTile${i}`);
+        const mCanvas = document.getElementById(`modalTile${i}`);
+        [pCanvas, mCanvas].forEach(c => {
+          if (!c) return;
+          c.width = 540;
+          c.height = Math.round(540 * (tileH / tileW));
+          const cCtx = c.getContext('2d');
+          cCtx.drawImage(offscreen, i * tileW, 0, tileW, tileH, 0, 0, c.width, c.height);
+        });
+      }
+    }
+
+    // =========================================================================
+    // DIŞA AKTARMA (Tam 3240px Çözünürlük)
+    // =========================================================================
+    async function encodeTiles(indexes, onTile) {
+      const { totalW, totalH, tileW, tileH } = getCanvasDims();
+
+      const master = document.createElement('canvas');
+      master.width = totalW;
+      master.height = totalH;
+      const tileCanvas = document.createElement('canvas');
+      const mime = state.format === 'png' ? 'image/png' : 'image/jpeg';
+      const quality = state.format === 'png' ? undefined : Number(qualitySlider.value) / 100;
+      try {
+        drawImageToContext(master.getContext('2d'), totalW, totalH);
+        for (const tileIndex of indexes) {
+          tileCanvas.width = tileW;
+          tileCanvas.height = tileH;
+          tileCanvas.getContext('2d').drawImage(master, tileIndex * tileW, 0, tileW, tileH, 0, 0, tileW, tileH);
+          const blob = await new Promise(resolve => tileCanvas.toBlob(resolve, mime, quality));
+          if (!blob) throw new Error('Parça üretilemedi; bellek yetmemiş olabilir.');
+          if (await onTile(blob, tileIndex) === false) break;
+        }
+      } finally {
+        releaseCanvas(master);
+        releaseCanvas(tileCanvas);
+      }
+    }
+
+    function scheduleEstimate() {
+      clearTimeout(estimateTimer);
+      const run = ++estimateRun;
+      estimateTimer = setTimeout(async () => {
+        if (!state.img || exporting) return;
+        let total = 0;
+        try {
+          await encodeTiles([0, 1, 2], blob => {
+            total += blob.size;
+            return run === estimateRun;
+          });
+          if (run === estimateRun) sizeEstimate.textContent = `3 parça toplam: ${formatBytes(total)}`;
+        } catch (err) {
+          if (run === estimateRun) sizeEstimate.textContent = err.message;
+        }
+      }, 600);
+    }
+
+    function saveTile(blob, tileIndex) {
+      const ext = state.format === 'png' ? 'png' : 'jpg';
+
+      const fileNames = {
+        2: `01_SAG_ilk_yukle.${ext}`,
+        1: `02_ORTA_ikinci_yukle.${ext}`,
+        0: `03_SOL_son_yukle.${ext}`
+      };
+
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileNames[tileIndex];
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      return fileNames[tileIndex];
+    }
+
+    function setExportProgress(done, total, text) {
+      exportBar.style.width = `${Math.round((done / total) * 100)}%`;
+      exportStatus.textContent = text;
+    }
+
+    async function exportTiles(order) {
+      if (!state.img) return;
+      if (exporting) {
+        cancelExport = true;
+        return;
+      }
+      exporting = true;
+      cancelExport = false;
+      downloadAllLabel.textContent = 'Durdur';
+      let done = 0;
+      setExportProgress(0, order.length, `Hazırlanıyor: 0/${order.length}`);
+      try {
+        await encodeTiles(order, async (blob, tileIndex) => {
+          if (cancelExport) return false;
+          const name = saveTile(blob, tileIndex);
+          done++;
+          setExportProgress(done, order.length, `${done}/${order.length} indirildi: ${name} (${formatBytes(blob.size)})`);
+          // Tarayıcılar art arda gelen indirmeleri birleştirip düşürebiliyor.
+          if (done < order.length) await new Promise(r => setTimeout(r, 450));
+          return !cancelExport;
+        });
+        showToast(done < order.length ? `Durduruldu: ${done}/${order.length} parça indirildi.` : `Tamamlandı: ${done} parça indirildi.`);
+      } catch (err) {
+        setExportProgress(done, order.length, err.message);
+        showToast(err.message);
+      } finally {
+        exporting = false;
+        downloadAllLabel.textContent = 'Tümünü İndir (3 Parça)';
+      }
+    }
+
+    // =========================================================================
+    // GÖRSEL YÜKLEME & ÖRNEK BANNER ÜRETİCİ
+    // =========================================================================
+    function openEditorWithImage(imgObj) {
+      state.img?.close?.();
+      state.img = imgObj;
+      setExportProgress(0, 1, '');
+      setShowOriginal(false);
+      uploadSection.classList.add('hidden');
+      editorSection.classList.remove('hidden');
+      btnOpenPreviewTop.classList.remove('hidden');
+      btnNewImageTop.classList.remove('hidden');
+      resetTransform();
+      showToast('Görsel hazır! İstediğiniz gibi hizalayabilirsiniz.');
+    }
+
+    function handleFile(file) {
+      if (!file) return;
+      fileInput.value = '';
+      if (!file.size) {
+        showToast('Dosya boş (0 bayt).');
+        return;
+      }
+      if (file.type && !file.type.startsWith('image/')) {
+        showToast('Lütfen geçerli bir PNG, JPG veya WEBP görseli seçin.');
+        return;
+      }
+      if (file.size > MAX_FILE_BYTES) {
+        showToast('Dosya çok büyük. En fazla 100 MB.');
+        return;
+      }
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = async () => {
+        if (img.naturalWidth * img.naturalHeight > MAX_PIXELS) {
+          URL.revokeObjectURL(url);
+          showToast(`Görsel çok büyük (${img.naturalWidth}×${img.naturalHeight}).`);
+          return;
+        }
+        // Çözülmüş kopya sayesinde geçici adres hemen bırakılabilir.
+        try {
+          const bitmap = await createImageBitmap(img);
+          openEditorWithImage(bitmap);
+        } catch (_) {
+          showToast('Görsel açılamadı; bellek yetmemiş olabilir.');
+        }
+        URL.revokeObjectURL(url);
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        showToast('Görsel açılamadı: dosya bozuk ya da desteklenmiyor.');
+      };
+      img.src = url;
+    }
+
+    function generateSampleBanner() {
+      const c = document.createElement('canvas');
+      c.width = 3240;
+      c.height = 1080;
+      const gCtx = c.getContext('2d');
+
+      // Zengin Apple-tarzı stüdyo degrade arka plan
+      const grad = gCtx.createLinearGradient(0, 0, c.width, c.height);
+      grad.addColorStop(0, '#07231C');
+      grad.addColorStop(0.5, '#0F3D32');
+      grad.addColorStop(1, '#081C18');
+      gCtx.fillStyle = grad;
+      gCtx.fillRect(0, 0, c.width, c.height);
+
+      // Yumuşak ışık küreleri
+      const drawGlow = (x, y, r, color) => {
+        const rg = gCtx.createRadialGradient(x, y, 10, x, y, r);
+        rg.addColorStop(0, color);
+        rg.addColorStop(1, 'rgba(0,0,0,0)');
+        gCtx.fillStyle = rg;
+        gCtx.fillRect(0, 0, c.width, c.height);
+      };
+      drawGlow(1620, 460, 760, 'rgba(218, 175, 85, 0.34)');
+      drawGlow(520, 540, 620, 'rgba(52, 211, 153, 0.16)');
+      drawGlow(2720, 540, 620, 'rgba(245, 200, 100, 0.18)');
+
+      // İnce geometrik daire
+      gCtx.strokeStyle = 'rgba(232, 197, 116, 0.25)';
+      gCtx.lineWidth = 4;
+      gCtx.beginPath();
+      gCtx.arc(1620, 540, 360, 0, Math.PI * 2);
+      gCtx.stroke();
+
+      // Tipografi (3 panele dengeli dağılmış)
+      gCtx.textAlign = 'center';
+      gCtx.fillStyle = '#E8C574';
+      gCtx.font = '600 44px Inter, sans-serif';
+      gCtx.fillText('YENİ KOLEKSİYON', 540, 460);
+      gCtx.fillStyle = 'rgba(255,255,255,0.82)';
+      gCtx.font = '400 34px Inter, sans-serif';
+      gCtx.fillText('El işçiliği & Özel Tasarım', 540, 535);
+      gCtx.fillText('Sınırlı Sayıda Üretim', 540, 595);
+
+      gCtx.fillStyle = '#F7E1A0';
+      gCtx.font = '700 132px Inter, sans-serif';
+      gCtx.fillText('GRIDCUT', 1620, 520);
+      gCtx.fillStyle = '#FFFFFF';
+      gCtx.font = '500 42px Inter, sans-serif';
+      gCtx.fillText('S T U D I O', 1620, 600);
+
+      gCtx.fillStyle = '#E8C574';
+      gCtx.font = '600 44px Inter, sans-serif';
+      gCtx.fillText('CANLI YAYIN', 2700, 460);
+      gCtx.fillStyle = 'rgba(255,255,255,0.82)';
+      gCtx.font = '400 34px Inter, sans-serif';
+      gCtx.fillText('Her Akşam 21:00', 2700, 535);
+      gCtx.fillText('Türkiye Geneli Teslimat', 2700, 595);
+
+      createImageBitmap(c).then(openEditorWithImage).finally(() => releaseCanvas(c));
+    }
+
+    // =========================================================================
+    // EVENT LISTENERS
+    // =========================================================================
+    // Tema Değiştirici
+    themeToggle.addEventListener('click', () => {
+      document.documentElement.classList.toggle('dark');
+    });
+
+    // Dosya Yükleme
+    btnSelectFile.addEventListener('click', e => {
+      e.stopPropagation();
+      fileInput.click();
+    });
+    dropzone.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', e => handleFile(e.target.files[0]));
+    btnSampleImage.addEventListener('click', e => {
+      e.stopPropagation();
+      generateSampleBanner();
+    });
+
+    ['dragenter', 'dragover'].forEach(evt => {
+      dropzone.addEventListener(evt, e => {
+        e.preventDefault();
+        dropzone.classList.add('dropzone-active');
+      });
+    });
+    ['dragleave', 'drop'].forEach(evt => {
+      dropzone.addEventListener(evt, e => {
+        e.preventDefault();
+        dropzone.classList.remove('dropzone-active');
+      });
+    });
+    window.addEventListener('dragover', e => e.preventDefault());
+    window.addEventListener('drop', e => {
+      e.preventDefault();
+      const files = e.dataTransfer?.files || [];
+      handleFile(files[0]);
+      if (files.length > 1) showToast('Bir seferde tek görsel kesilir; ilk dosya açıldı.');
+    });
+    window.addEventListener('paste', e => {
+      const file = Array.from(e.clipboardData?.files || []).find(f => f.type.startsWith('image/'));
+      if (file) handleFile(file);
+    });
+
+    btnNewImageTop.addEventListener('click', () => {
+      editorSection.classList.add('hidden');
+      uploadSection.classList.remove('hidden');
+      btnOpenPreviewTop.classList.add('hidden');
+      btnNewImageTop.classList.add('hidden');
+      fileInput.value = '';
+      cancelExport = true;
+      clearTimeout(estimateTimer);
+      estimateRun++;
+      state.img?.close?.();
+      state.img = null;
+      [offscreen, editorCanvas].forEach(releaseCanvas);
+      for (let i = 0; i < 3; i++) ['previewTile', 'modalTile'].forEach(id => releaseCanvas(document.getElementById(id + i)));
+    });
+
+    // Oran Seçimi
+    document.querySelectorAll('.ratio-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.ratio = btn.dataset.ratio;
+        document.querySelectorAll('.ratio-btn').forEach(b => {
+          b.classList.remove('bg-white', 'dark:bg-[#2C2C2E]', 'shadow-sm', 'text-apple-text', 'dark:text-white');
+          b.classList.add('text-apple-muted', 'dark:text-apple-darkMuted');
+        });
+        btn.classList.add('bg-white', 'dark:bg-[#2C2C2E]', 'shadow-sm', 'text-apple-text', 'dark:text-white');
+        btn.classList.remove('text-apple-muted', 'dark:text-apple-darkMuted');
+        renderAll();
+      });
+    });
+
+    // Canvas Sürükle (Pan) ve Tekerlek (Zoom)
+    function startDrag(clientX, clientY) {
+      state.isDragging = true;
+      state.dragStartX = clientX;
+      state.dragStartY = clientY;
+    }
+    function moveDrag(clientX, clientY) {
+      if (!state.isDragging) return;
+      const rect = editorCanvas.getBoundingClientRect();
+      const { totalW } = getCanvasDims();
+      const ratioToMaster = totalW / rect.width;
+      state.offsetX += (clientX - state.dragStartX) * ratioToMaster;
+      state.offsetY += (clientY - state.dragStartY) * ratioToMaster;
+      state.dragStartX = clientX;
+      state.dragStartY = clientY;
+      renderAll();
+    }
+    function endDrag() {
+      state.isDragging = false;
+    }
+
+    editorCanvas.addEventListener('mousedown', e => startDrag(e.clientX, e.clientY));
+    window.addEventListener('mousemove', e => moveDrag(e.clientX, e.clientY));
+    window.addEventListener('mouseup', endDrag);
+
+    editorCanvas.addEventListener('touchstart', e => {
+      if (e.touches.length === 1) startDrag(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+    window.addEventListener('touchmove', e => {
+      if (state.isDragging && e.touches.length === 1) moveDrag(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+    window.addEventListener('touchend', endDrag);
+
+    editorCanvas.addEventListener('wheel', e => {
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? 0.06 : -0.06;
+      state.zoom = Math.max(1, Math.min(3, state.zoom + delta));
+      zoomSlider.value = state.zoom.toFixed(2);
+      zoomValue.textContent = `${Math.round(state.zoom * 100)}%`;
+      renderAll();
+    }, { passive: false });
+
+    // Kontroller
+    zoomSlider.addEventListener('input', e => {
+      state.zoom = parseFloat(e.target.value);
+      zoomValue.textContent = `${Math.round(state.zoom * 100)}%`;
+      renderAll();
+    });
+
+    brightnessSlider.addEventListener('input', e => {
+      state.brightness = e.target.value;
+      brightnessVal.textContent = `${state.brightness}%`;
+      renderAll();
+    });
+    contrastSlider.addEventListener('input', e => {
+      state.contrast = e.target.value;
+      contrastVal.textContent = `${state.contrast}%`;
+      renderAll();
+    });
+    saturationSlider.addEventListener('input', e => {
+      state.saturation = e.target.value;
+      saturationVal.textContent = `${state.saturation}%`;
+      renderAll();
+    });
+    btnResetFilters.addEventListener('click', () => {
+      state.brightness = 100;
+      state.contrast = 100;
+      state.saturation = 100;
+      brightnessSlider.value = 100;
+      contrastSlider.value = 100;
+      saturationSlider.value = 100;
+      brightnessVal.textContent = '100%';
+      contrastVal.textContent = '100%';
+      saturationVal.textContent = '100%';
+      renderAll();
+      showToast('Renk ayarları sıfırlandı.');
+    });
+
+    toggleGuides.addEventListener('click', () => {
+      state.showGuides = !state.showGuides;
+      toggleGuides.textContent = `Bölme Çizgileri: ${state.showGuides ? 'Açık' : 'Kapalı'}`;
+      renderAll();
+    });
+
+    toggleSafeZone.addEventListener('click', () => {
+      state.showSafeZone = !state.showSafeZone;
+      toggleSafeZone.textContent = `Güvenli Alan: ${state.showSafeZone ? 'Açık' : 'Kapalı'}`;
+      renderAll();
+    });
+
+    btnFitCover.addEventListener('click', resetTransform);
+    btnResetTransform.addEventListener('click', resetTransform);
+
+    formatSelect.addEventListener('change', e => {
+      state.format = e.target.value;
+      syncQuality();
+      scheduleEstimate();
+    });
+
+    function syncQuality() {
+      qualitySlider.disabled = state.format === 'png';
+      qualityVal.textContent = state.format === 'png' ? 'Kayıpsız' : `${qualitySlider.value}%`;
+    }
+    qualitySlider.addEventListener('input', () => {
+      syncQuality();
+      scheduleEstimate();
+    });
+    syncQuality();
+
+    // İndirme
+    // Önce Sağ -> Orta -> Sol
+    btnDownloadAll.addEventListener('click', () => exportTiles([2, 1, 0]));
+    document.querySelectorAll('.download-tile-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (!exporting) exportTiles([parseInt(btn.dataset.tile, 10)]);
+      });
+    });
+
+    // Profil Önizleme Modalı
+    let modalReturn = null;
+    const openModal = () => {
+      modalReturn = document.activeElement;
+      previewModal.classList.remove('hidden');
+      btnCloseModal.focus();
+    };
+    const closeModal = () => {
+      previewModal.classList.add('hidden');
+      modalReturn?.focus();
+    };
+    btnOpenPreviewTop.addEventListener('click', openModal);
+    btnOpenPreviewSide.addEventListener('click', openModal);
+    btnCloseModal.addEventListener('click', closeModal);
+    previewModal.addEventListener('click', e => {
+      if (e.target === previewModal) closeModal();
+    });
+    function setZoom(z) {
+      state.zoom = Math.max(1, Math.min(3, z));
+      zoomSlider.value = state.zoom.toFixed(2);
+      zoomValue.textContent = `${Math.round(state.zoom * 100)}%`;
+      renderAll();
+    }
+
+    window.addEventListener('keydown', e => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey) {
+        const k = e.key.toLowerCase();
+        if (k === 'o') { e.preventDefault(); fileInput.click(); }
+        else if (k === 's') { e.preventDefault(); if (state.img && !exporting) exportTiles([2, 1, 0]); }
+        return;
+      }
+      if (e.key === 'Escape') {
+        if (!previewModal.classList.contains('hidden')) closeModal();
+        else if (exporting) cancelExport = true;
+        return;
+      }
+      if (!state.img || e.altKey || e.target.closest('input, select')) return;
+      const step = e.shiftKey ? 100 : 20;
+      const move = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
+      if (move) {
+        state.offsetX += move[0];
+        state.offsetY += move[1];
+        renderAll();
+      } else if (e.key === '+' || e.key === '=') setZoom(state.zoom + 0.1);
+      else if (e.key === '-') setZoom(state.zoom - 0.1);
+      else if (e.key === '0') resetTransform();
+      else if (e.key.toLowerCase() === 'g') toggleGuides.click();
+      else if (e.key.toLowerCase() === 'c') toggleOriginal.click();
+      else return;
+      e.preventDefault();
+    });
+
+    togglePinIcons.addEventListener('change', e => {
+      document.querySelectorAll('.pin-badge').forEach(el => {
+        el.style.display = e.target.checked ? 'block' : 'none';
+      });
+    });
+  </script>
+</body>
+</html>
